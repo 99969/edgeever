@@ -17,7 +17,6 @@ import {
   clipCompanionProcess,
   clipToCharLimit,
   companionFailureDiagnostics,
-  extractFileToolOutput,
   extractVisualToolOutput,
   fitCompanionTurnBody,
   sealCompanionProcess,
@@ -237,54 +236,27 @@ export const streamDirectCompanion = async (
         ...(VISUAL_OUTPUT_TOOL_NAMES.has(definition.name) ? {
           toModelOutput: ({ output }: { output: unknown }) => {
             const visual = extractVisualToolOutput(definition.name, output);
-            if (visual) {
-              if (prepared.provider === "openai-compatible") {
-                return {
-                  type: "text" as const,
-                  value: JSON.stringify({ ...visual.metadata, imageAttachedInNextMessage: true }),
-                };
-              }
-              return {
-                type: "content" as const,
-                value: [
-                  { type: "text" as const, text: JSON.stringify(visual.metadata) },
-                  {
-                    type: "file" as const,
-                    mediaType: visual.image.mimeType,
-                    data: { type: "data" as const, data: visual.image.data },
-                    ...(visual.filename ? { filename: visual.filename } : {}),
-                  },
-                ],
-              };
+            if (!visual) {
+              return { type: "text" as const, value: JSON.stringify(output ?? null) };
             }
-            const fileOutput = extractFileToolOutput(definition.name, output);
-            if (fileOutput) {
-              if (prepared.provider === "anthropic" || prepared.provider === "google") {
-                return {
-                  type: "content" as const,
-                  value: [
-                    { type: "text" as const, text: JSON.stringify(fileOutput.metadata) },
-                    {
-                      type: "file" as const,
-                      mediaType: fileOutput.file.mediaType,
-                      data: { type: "data" as const, data: fileOutput.file.data },
-                      ...(fileOutput.file.filename ? { filename: fileOutput.file.filename } : {}),
-                    },
-                  ],
-                };
-              }
+            if (prepared.provider === "openai-compatible") {
               return {
                 type: "text" as const,
-                value: JSON.stringify({
-                  available: false,
-                  mode: "unavailable",
-                  reason: "unsupported_media_type",
-                  resource: fileOutput.metadata.resource,
-                  message: "This model provider does not support inline binary file tool outputs.",
-                }),
+                value: JSON.stringify({ ...visual.metadata, imageAttachedInNextMessage: true }),
               };
             }
-            return { type: "text" as const, value: JSON.stringify(output ?? null) };
+            return {
+              type: "content" as const,
+              value: [
+                { type: "text" as const, text: JSON.stringify(visual.metadata) },
+                {
+                  type: "file" as const,
+                  mediaType: visual.image.mimeType,
+                  data: { type: "data" as const, data: visual.image.data },
+                  ...(visual.filename ? { filename: visual.filename } : {}),
+                },
+              ],
+            };
           },
         } : {}),
       }),

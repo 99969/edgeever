@@ -14,9 +14,8 @@ import {
   PLUGIN_TRUST_WARNING_COPY,
 } from "@/lib/plugins/plugin-trust";
 import type { EdgeEverRepository } from "@/lib/repository";
-import type { DesktopMarkdownConflictAction, DesktopMarkdownOpenConflict } from "@/lib/desktop-markdown-open";
 import { DeferredToolLoading } from "./DeferredToolLoading";
-import { AppConfirmDialog, DesktopMarkdownConflictDialog, MemoDeleteConfirmDialog, NotebookNameDialog } from "./dialogs/ConfirmDialogs";
+import { AppConfirmDialog, MemoDeleteConfirmDialog, NotebookNameDialog } from "./dialogs/ConfirmDialogs";
 
 const NotebookAppearanceDialog = lazy(() =>
   import("./dialogs/NotebookAppearanceDialog").then((module) => ({ default: module.NotebookAppearanceDialog })),
@@ -64,10 +63,6 @@ export type WorkspaceDialogsProps = {
   appNoticeDialog: AppNoticeDialogState | null;
   onCloseAppNotice: () => void;
   onShowAppNotice: (dialog: AppNoticeDialogState) => void;
-  desktopMarkdownConflict: DesktopMarkdownOpenConflict | null;
-  isResolvingDesktopMarkdownConflict: boolean;
-  onResolveDesktopMarkdownConflict: (action: DesktopMarkdownConflictAction) => void;
-  onCancelDesktopMarkdownConflict: () => void;
   wechatImportFailureId: string | null;
   onClearWeChatImportFailure: () => void;
   pendingCatalogTrustPluginIds: string[];
@@ -115,10 +110,6 @@ export const WorkspaceDialogs = ({
   appNoticeDialog,
   onCloseAppNotice,
   onShowAppNotice,
-  desktopMarkdownConflict,
-  isResolvingDesktopMarkdownConflict,
-  onResolveDesktopMarkdownConflict,
-  onCancelDesktopMarkdownConflict,
   wechatImportFailureId,
   onClearWeChatImportFailure,
   pendingCatalogTrustPluginIds,
@@ -215,14 +206,6 @@ export const WorkspaceDialogs = ({
           tone="neutral"
           onCancel={onCloseAppNotice}
           onConfirm={onCloseAppNotice}
-        />
-      )}
-      {desktopMarkdownConflict && (
-        <DesktopMarkdownConflictDialog
-          conflict={desktopMarkdownConflict}
-          isWorking={isResolvingDesktopMarkdownConflict}
-          onResolve={onResolveDesktopMarkdownConflict}
-          onCancel={onCancelDesktopMarkdownConflict}
         />
       )}
       {wechatImportFailureId && (

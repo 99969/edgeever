@@ -1,5 +1,5 @@
-import { readFile, realpath } from "node:fs/promises";
-import { basename, join, resolve } from "node:path";
+import { readFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DESKTOP_APP_ENTRY_URL } from "./app-protocol.mjs";
 import { desktopDialogCopy } from "./desktop-copy.mjs";
@@ -51,7 +51,7 @@ export const createMainWindowsController = ({
   let rendererStartupGuard = null;
   let rendererUnresponsiveTimer = null;
   let rendererUnresponsiveDialogOpen = false;
-  const pendingMarkdownImports = [];
+  let pendingMarkdownImport = null;
   let wechatShareController = null;
   let protocolUrlsReady = false;
   const pendingDesktopCommands = [];
@@ -249,19 +249,16 @@ export const createMainWindowsController = ({
   const importMarkdownFile = async (filePath) => {
     if (!isSupportedAssociatedFile(filePath)) return;
     try {
-      const resolvedPath = await realpath(filePath).catch(() => resolve(filePath));
-      const content = await readFile(resolvedPath, "utf8");
+      const content = await readFile(filePath, "utf8");
       if (Buffer.byteLength(content, "utf8") > 8 * 1024 * 1024) {
-        void writeDiagnostic("file-import-rejected", { filePath: resolvedPath, reason: "file-too-large" });
+        void writeDiagnostic("file-import-rejected", { filePath, reason: "file-too-large" });
         return;
       }
-      const payload = { name: basename(resolvedPath), content, filePath: resolvedPath };
+      const payload = { name: basename(filePath), content };
       if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isLoading() || !rendererReady) {
-        if (mainWindow && !mainWindow.isDestroyed()) revealMainWindow();
-        pendingMarkdownImports.push(payload);
+        pendingMarkdownImport = payload;
         return;
       }
-      revealMainWindow();
       mainWindow.webContents.send("desktop:import-markdown", payload);
     } catch (error) {
       void writeDiagnostic("file-import-failed", { filePath, message: error.message });
@@ -269,11 +266,10 @@ export const createMainWindowsController = ({
   };
 
   const flushPendingMarkdownImport = () => {
-    if (!rendererReady || !mainWindow || mainWindow.isDestroyed() || pendingMarkdownImports.length === 0) return;
-    revealMainWindow();
-    while (pendingMarkdownImports.length > 0) {
-      mainWindow.webContents.send("desktop:import-markdown", pendingMarkdownImports.shift());
-    }
+    if (!pendingMarkdownImport || !rendererReady || !mainWindow || mainWindow.isDestroyed()) return;
+    const payload = pendingMarkdownImport;
+    pendingMarkdownImport = null;
+    mainWindow.webContents.send("desktop:import-markdown", payload);
   };
 
   const flushPendingDesktopCommands = () => {
@@ -339,8 +335,8 @@ export const createMainWindowsController = ({
     const target = commandLine.find((value) => value.startsWith("edgeever://"));
     if (target) handleProtocolUrl(target);
     if (importSharedCommandLineFiles(commandLine)) return;
-    const associatedFiles = commandLine.filter((value) => !value.startsWith("-") && isSupportedAssociatedFile(value));
-    for (const associatedFile of associatedFiles) void importMarkdownFile(associatedFile);
+    const associatedFile = commandLine.find((value) => !value.startsWith("-") && isSupportedAssociatedFile(value));
+    if (associatedFile) void importMarkdownFile(associatedFile);
   };
 
   const queueOrHandleProtocolUrl = (url) => {

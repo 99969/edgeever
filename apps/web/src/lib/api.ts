@@ -15,7 +15,6 @@ import {
   POSTER_RENDER_SESSION_PROTOCOL_PREFIX,
 } from "@edgeever/shared/poster-render-events";
 import { createClientUuid } from "./client-id";
-import { createWebCompanionAttachmentTools } from "./companion-local-tools";
 
 export { ApiRequestError };
 export type {
@@ -364,10 +363,6 @@ const desktopAiDirectEnabled = Boolean(
 export const directProviderFetch: typeof fetch = (input, init) =>
   client.fetchAiProvider(input, init);
 
-const companionAttachmentTools = createWebCompanionAttachmentTools({
-  getResourceResponse: (path, init) => client.getResourceResponse(path, init),
-});
-
 const client = createEdgeEverClient({
   baseUrl: getConfiguredDesktopApiBaseUrl,
   token: getDesktopSessionToken,
@@ -377,7 +372,6 @@ const client = createEdgeEverClient({
   directAiGeneration: desktopAiDirectEnabled,
   allowAiServerFallback: !desktopAiDirectEnabled,
   providerFetch: desktopAiDirectEnabled ? desktopProviderFetch : undefined,
-  companionAttachmentTools,
 });
 
 export const openPosterRenderEvents = () => {

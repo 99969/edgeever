@@ -8,7 +8,6 @@ import { MEMO_ID_REMAPPED_EVENT, NOTEBOOK_ID_REMAPPED_EVENT, notifyMemoIdRemappe
 import { observeLocalMemoIdMappings, putLocalMemo, replaceLocalMemoId, syncLocalMirror } from "@/lib/local-mirror";
 import { remapMemoIdsInLists } from "@/lib/memo-list-cache";
 import { remapMemoReadingStyle } from "@/lib/memo-reading-style";
-import { remapDesktopMarkdownAssociationMemoId } from "@/lib/desktop-markdown-associations";
 import { preserveRemappedMemoDetailQueries, resolveSyncedMemoId } from "@/lib/workspace-refresh";
 
 type UseWorkspaceQueuedSyncOptions = {
@@ -43,7 +42,6 @@ export const useWorkspaceQueuedSync = ({
 
     for (const [temporaryId, remoteId] of memoIdMappings) {
       remapMemoReadingStyle(localDataScope, temporaryId, remoteId);
-      remapDesktopMarkdownAssociationMemoId(localDataScope, temporaryId, remoteId);
     }
 
     // Seed the durable-id query before changing the selection. The desktop
